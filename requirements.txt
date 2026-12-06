@@ -1,0 +1,12 @@
+torch>=2.6
+torchvision
+transformers>=4.40
+sentencepiece
+protobuf
+pysubs2
+imageio-ffmpeg
+easyocr
+opencv-python-headless<5
+numpy
+pillow
+# Fuer NVIDIA-Grafikkarten torch danach neu installieren, siehe README

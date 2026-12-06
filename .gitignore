@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+
+# Persoenliches: Bilder aus Folgen, Modelle, Ergebnisse. Niemals hochladen.
+daten/
+modelle/
+galerie.html
+*.mkv
+*.mp4
