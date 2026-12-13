@@ -1,5 +1,76 @@
 # EAMD – Emotion And Mimic Detektor
 
+[![CI](https://github.com/erwinsmithsurvey-collab/EAMD/actions/workflows/ci.yml/badge.svg)](https://github.com/erwinsmithsurvey-collab/EAMD/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
+
+**English** · [Deutsch](#deutsch)
+
+**An AI learns to recognize emotions and facial expressions in anime just by watching. The subtitles are its teacher.**
+
+Nobody has to label which scene is sad or angry: the subtitle already says it. EAMD uses **cross-modal weak
+supervision**: a text emotion model reads each subtitle line (the *teacher*), and image and audio models (the
+*students*) learn to predict that emotion from the frame and the sound alone, **without subtitles**.
+
+```
+Subtitle:      "Why did he have to die?"   → teacher (text only):  sad
+Image + audio: [the scene at that moment]  → students learn: this is what "sad" looks and sounds like
+```
+
+### Pipeline
+
+1. **Ingest:** for every spoken line, one frame from the middle of the line plus 5 s of audio. Subtitles come from the
+   video container, a `.srt`/`.ass` file next to it, or, if they are burned into the image, from OCR (EasyOCR).
+   English subtitles are preferred and verified to actually be English.
+2. **Teacher:** [emotion-english-distilroberta](https://huggingface.co/j-hartmann/emotion-english-distilroberta-base)
+   labels each line (anger, disgust, fear, joy, neutral, sadness, surprise). Only confident lines are used; lines
+   without speech (song lyrics, signs) are dropped.
+3. **Eyes:** [CLIP](https://huggingface.co/openai/clip-vit-base-patch16) embeds the whole frame and the largest face,
+   found with an anime face detector ([lbpcascade_animeface](https://github.com/nagadomi/lbpcascade_animeface)).
+4. **Ears:** [AST](https://huggingface.co/MIT/ast-finetuned-audioset-10-10-0.4593) embeds the audio spectrogram and
+   also rates 7 music moods.
+5. **Fair evaluation:** leave-one-episode-out; each episode is the unseen test set once.
+6. **Gallery:** an HTML page showing subtitle, teacher, students and music mood side by side for every test scene.
+
+### Quick start (Windows, Python 3.11+)
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+# NVIDIA GPU:
+.venv\Scripts\python -m pip install --force-reinstall --no-deps torch torchvision --index-url https://download.pytorch.org/whl/cu128
+
+.venv\Scripts\python -m eamd einlesen "C:\path\to\your\videos"   # ingest
+.venv\Scripts\python -m eamd lernen                              # train + evaluate
+.venv\Scripts\python -m eamd galerie                             # open results
+.venv\Scripts\python -m eamd bild screenshot.png                 # emotion in one image
+.venv\Scripts\python -m eamd musik song.mp3                      # music mood over time
+```
+
+### First results (honest)
+
+9 videos (5 anime, ~5 h), 2,766 confident lines, balanced accuracy over 7 classes: **18–19 %** vs. **14 %** chance,
+for image, audio and image+audio students alike. Known reasons: the teacher only reads text, the frame often does
+not show the speaker, and almost half of the lines are "neutral".
+
+### Roadmap
+
+- Only use scenes with a visible face while someone is speaking
+- A teacher that also hears the voice (prosody)
+- A coarser 3-class setup (positive / negative / neutral) as a baseline
+- Live mode: show emotions while a video plays
+
+### Data and copyright
+
+EAMD ships **no anime data**. Everyone uses their own videos on their own PC; extracted frames, results and models
+are git-ignored and never uploaded. For private, non-commercial use.
+
+Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+---
+
+## Deutsch
+
 **Eine KI lernt, Gefühle und Mimik in Anime zu erkennen, nur durch Zuschauen. Die Untertitel sind ihr Lehrer.**
 
 Niemand muss der KI sagen, welche Szene traurig oder wütend ist. Das steht schon im Untertitel:
